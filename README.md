@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [更新日志](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
 
-![version](https://img.shields.io/badge/version-1.3.0-4FD1C5)
+![version](https://img.shields.io/badge/version-1.4.0-4FD1C5)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-DeepSeek%20Harness-1E3A5F)
 ![art](https://img.shields.io/badge/art-fan--made%20%C2%B7%20non--commercial-FFB3C3)
@@ -16,7 +16,7 @@
 - **全局常驻** — 挂在 Harness 的 `shell.overlay` 浮层上，切换会话、新建会话、打开其它面板都不消失；浮层本身点击穿透，只占右下角一块。
 - **实时余额** — 每 30 秒自动读一次 DeepSeek 账户钱包，页面重新可见时立即刷新，点金额也能立刻刷新。
 - **大口径显示** — 204px 方图 + 38px 余额数字，竖向卡片只占 234px 宽，把右侧空间往上用，不挤输入框。
-- **十六张表情** — 左键换一张、`Shift + 左键`随机换；支持「自动·顺序 / 自动·随机 / 手动」三种轮换方式，悬停时自动轮换暂停。
+- **十六张表情** — 全部取自「蓝色大肥鱼档案馆」的方图，左键换一张、`Shift + 左键`随机换；支持「自动·顺序 / 自动·随机 / 手动」三种轮换方式，悬停时自动轮换暂停。
 - **零依赖** — 纯 JavaScript，无需构建；图片以 WebP data URI 内嵌，断网也能显示。
 - **不碰凭证** — 插件不读取、不保存任何 token，余额请求由 Harness 自身的账户通道完成。
 
@@ -46,7 +46,7 @@
 
 **方式一：图形界面（推荐）**
 
-1. 下载 [Releases](../../releases) 里的 `whale-companion-1.3.0.zip`，解压到一个固定目录，例如 `C:\Users\你\Documents\whale-companion`；
+1. 下载 [Releases](../../releases) 里的 `whale-companion-1.4.0.zip`，解压到一个固定目录，例如 `C:\Users\你\Documents\whale-companion`；
 2. 打开侧边栏 **插件 → 添加插件**（或箭头里的 **安装第三方插件**）；
 3. 粘贴解压后目录的**绝对路径**，或本仓库的 Git 地址，确认信任提示后安装；
 4. 页面没变化就刷新一次。
@@ -60,7 +60,7 @@ Agent 会调用 `plugin_manager` 的 `install_bundle`；返回 `application: app
 **方式三：npm / tarball**
 
 ```bash
-pnpm add /path/to/whale-companion-1.3.0.tgz
+pnpm add /path/to/whale-companion-1.4.0.tgz
 ```
 
 也可以把 `package.json` 的 `name` 改成自己的 scope 后发布到 npm，朋友在「添加插件」里直接填包名。
@@ -88,13 +88,15 @@ pnpm add /path/to/whale-companion-1.3.0.tgz
 
 ## 图片与版权
 
-十六张图全部来自公开的粉丝表情包合集 [deepseek-chan-meme-pack](https://github.com/the-beating-light-of-the-nail/deepseek-chan-meme-pack)（梗鲸 GengJing）：
+十六张图全部来自公开的粉丝表情档案馆 [蓝色大肥鱼档案馆](https://fisharchive.cc/#wall)（fisharchive.cc，作者 EDMOK）：
 
-- 采集规则：**所有方图**直接入选；**非方图**仅在长宽比 ≤ 1:1.2 时入选并居中裁剪。
-- 入选：`007 010 022 035 037 040 044 050 052 070 071 077 081 083 085 123`；
-- 因比例超限被排除：`056`(1.40)、`058`(1.33)、`087`(1.40)、`097`(1.33)。
+- 采集规则：以站点公开清单 [`stickers/index.json`](https://fisharchive.cc/stickers/index.json) 为准，
+  **长边 : 短边 ≤ 1.2** 的图才入选；当前清单 289 张，符合条件的 208 张（165 张方图 + 43 张近方图）。
+- 再从这 208 张里手工挑出 16 张，覆盖委屈、震惊、开心、卖萌、加油、得意、疑惑、生气等表情。
+- 每张统一居中裁剪成方形 420px WebP 后内嵌；两张近方图（`008` 0.91、`084` 0.89）裁剪幅度最大。
+- 入选：`004 008 009 033 056 071 073 080 084 089 099 104 107 184 185 187`。
 
-角色「蓝色大肥鱼 / 鲸鱼娘 / DeepSeek娘」与原始画作版权归原作者及社区作者所有。本插件仅作个人、非商业用途，不主张任何美术权利；商业使用请先取得原作者许可。完整声明与下架渠道见 [NOTICE.md](NOTICE.md)。
+站点素材以 CC BY-NC-SA 4.0 发布，单张作品权利归各自创作者；角色「蓝色大肥鱼 / 鲸鱼娘 / DeepSeek娘」原作属上善无形，DeepSeek 元素二次设计属 ZipZipPipe。本插件仅作个人、非商业用途，不主张任何美术权利；商业使用请先取得原作者许可。完整声明与下架渠道见 [NOTICE.md](NOTICE.md)。
 
 ## 常见问题
 
@@ -118,7 +120,7 @@ pnpm add /path/to/whale-companion-1.3.0.tgz
 ```text
 whale-companion/
 ├─ index.js            # Host 半：空 apply（渲染全在客户端）
-├─ client.js           # Client 半：SVG 之外的 UI、轮换、余额读取（图片内嵌）
+├─ client.js           # Client 半：UI、轮换、余额读取（16 张图内嵌）
 ├─ cordis.patch.yml    # bundle 插入的插件行
 ├─ assets/             # 插件图标 + 16 张一览图
 ├─ locale/             # 插件管理页的标题与描述
@@ -132,7 +134,7 @@ whale-companion/
 
 ## 更新日志
 
-见 [CHANGELOG.md](CHANGELOG.md)。最近：**1.3.0** — 界面 1.5 倍、字体 2 倍、16 张表情、圆角方图。
+见 [CHANGELOG.md](CHANGELOG.md)。最近：**1.4.0** — 图片来源换成蓝色大肥鱼档案馆，按 1:1.2 门槛重选 16 张、420px 方图内嵌。
 
 ## 许可
 

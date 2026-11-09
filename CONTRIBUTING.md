@@ -35,10 +35,18 @@ Use the **Feature request** template. Good candidates: new expressions, layout o
 
 ### Adding an expression
 
-- Square images are eligible as-is; non-square images are eligible only when their longer-to-shorter ratio is ≤ 1.2 and they are center-cropped.
-- Use images from the [DeepSeek-chan meme pack](https://github.com/the-beating-light-of-the-nail/deepseek-chan-meme-pack) so the [NOTICE](NOTICE.md) stays accurate, or bring art you own or that is licensed for redistribution.
-- Resize to 224×224, compress to WebP (quality ~80), and add the entry to `ARTS` in `client.js`; keep the array ordered by preview id.
-- Mention the preview id in the PR so the notice list can be updated.
+- Source of truth is the [Blue Whale Archive](https://fisharchive.cc/#wall) and its open manifest,
+  [`stickers/index.json`](https://fisharchive.cc/stickers/index.json). Each entry carries `width`,
+  `height`, `tags` and `original` / `large` / `preview` URLs.
+- Keep the ratio rule: a sticker is eligible only when its longer-to-shorter side ratio is ≤ 1.2.
+  Square images qualify as-is; near-squares are center-cropped to a square.
+- Download `original`, center-crop, resize to 420×420, and compress to WebP (quality ~82). The
+  widget paints the art at 204 CSS px, so 420 px keeps it sharp on high-density displays.
+- Append to `ARTS` in `client.js` as `{ id, label, src }`: `id` is the three-digit archive number,
+  `label` is the tag line shown in the tooltip, and `src` is the base64 data URI. Keep the array in
+  id order; the first entry is also the plugin icon.
+- Name the sticker id in the PR so [NOTICE.md](NOTICE.md) can list it, and update
+  `assets/whale-chan.webp` / `assets/gallery.webp` if the selection changed.
 
 ### Testing locally
 

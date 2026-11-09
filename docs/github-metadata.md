@@ -65,7 +65,7 @@ cordis
 
 ## 社交预览（Settings → Social preview）
 
-上传 `assets/gallery.webp`（558×558，正方形），或裁成 1280×640 的横幅再加一行标题：
+上传 `assets/gallery.webp`（584×584，正方形），或裁成 1280×640 的横幅再加一行标题：
 
 ```text
 鲸鱼娘余额伙伴 · 16 张表情 · 实时余额 · DeepSeek Harness 插件
@@ -73,24 +73,19 @@ cordis
 
 ## Release 文案
 
-标题格式：`v1.3.0 — 1.5× 界面、2× 字体、16 张表情`
+当前版本标题格式：`v1.4.0 — 换用「蓝色大肥鱼档案馆」的 16 张方图`
 
-发布说明正文直接用 `docs/release-v1.3.0.md`，并把 `whale-companion-1.3.0.zip` 与 `.tgz` 作为附件上传。
+发布说明正文直接用 `docs/release-v1.4.0.md`，并把 `whale-companion-1.4.0.zip` 与 `.tgz` 作为附件上传。
+旧版说明保留在 `docs/release-v1.3.0.md`。
 
-## 首次发布清单
+## 发布清单（1.4.0）
 
-1. GitHub 新建空仓库（不要勾 README / .gitignore / license）；
-2. 本地执行：
-
-   ```powershell
-   cd "C:\Users\clouder\Documents\deepseek-harness\default-workspace\whale-companion"
-   git remote add origin https://github.com/<你的账号>/dsh-whale-companion.git
-   git push -u origin main
-   ```
-
-3. 仓库 → Settings → 填 About 和 Topics；
-4. Releases → Draft a new release → tag `v1.3.0` → 粘贴发布说明 → 上传 zip/tgz；
-5. 可选：把 Release 置顶（Pin），并在 README 顶部加下载徽章链接。
+1. 把本次交付目录里的文件按同名路径覆盖到仓库（`client.js`、`package.json`、两份 README、
+   `CHANGELOG.md`、`NOTICE.md`、`CONTRIBUTING.md`、`locale/*`、`assets/*`、`docs/*`）；
+2. 提交信息建议：`Switch art source to Blue Whale Archive, 16 square 420px expressions`；
+3. Releases → Draft a new release → tag `v1.4.0` → 粘贴 `docs/release-v1.4.0.md` →
+   上传 `whale-companion-1.4.0.zip` 与 `.tgz`；
+4. 如需刷新 Social preview，重新上传 `assets/gallery.webp`。
 
 ## 置顶/推荐用语（用于个人主页或群公告）
 

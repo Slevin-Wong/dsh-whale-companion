@@ -1,8 +1,8 @@
 {
   "name": "@local/whale-companion",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "A large whale-girl companion floating in the corner of every Harness screen, keeping the DeepSeek balance in view and rotating through sixteen expressions from the DeepSeek-chan meme pack (GengJing). Fan-made, non-commercial.",
+  "description": "A large whale-girl companion floating in the corner of every Harness screen, keeping the DeepSeek balance in view and rotating through sixteen expressions from the Blue Whale Archive (fisharchive.cc). Fan-made, non-commercial.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",

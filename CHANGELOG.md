@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Nothing yet. Ideas and bug reports are welcome via [Issues](../../issues).
 
+## [1.4.0] - 2026-11-09
+
+### Changed
+
+- Artwork source moved from the DeepSeek-chan meme pack (GengJing) to the Blue Whale
+  Archive (fisharchive.cc), which publishes an open manifest of every sticker.
+- Sixteen expressions re-selected from that manifest under the unchanged ratio rule:
+  a sticker qualifies only when longer:shorter is at most 1.2. Of 289 stickers, 208
+  qualify (165 squares, 43 near-squares) and sixteen were hand-picked from those.
+- Every embedded art is now a 420px square WebP (was 224px), centre-cropped, so the
+  204px portrait renders sharp on high-density displays. Total art payload grows from
+  208 KiB to 440 KiB.
+- Each art carries a `label` (its archive tags), shown in the hover tooltip instead of
+  the generic pack credit.
+- Plugin icon and gallery image regenerated from the new selection.
+- Credit lines and the localized plugin description now name the new archive. Artwork
+  remains CC BY-NC-SA 4.0 per the archive, with rights staying with each creator.
+
 ## [1.3.0] - 2026-11-06
 
 ### Changed
@@ -59,7 +77,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Balance reads through the Host account channel every 30 seconds and on page visibility.
 - Signed-out, unavailable and failed states with the last known amount kept on screen.
 
-[Unreleased]: ../../compare/v1.3.0...HEAD
+[Unreleased]: ../../compare/v1.4.0...HEAD
+[1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0

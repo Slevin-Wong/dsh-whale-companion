@@ -4,7 +4,7 @@
 
 [中文](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![version](https://img.shields.io/badge/version-1.3.0-4FD1C5)
+![version](https://img.shields.io/badge/version-1.4.0-4FD1C5)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-DeepSeek%20Harness-1E3A5F)
 ![art](https://img.shields.io/badge/art-fan--made%20%C2%B7%20non--commercial-FFB3C3)
@@ -47,7 +47,7 @@ Requires DeepSeek Harness with the account feature available (the desktop app on
 
 **1. Through the UI (recommended)**
 
-1. Download `whale-companion-1.3.0.zip` from [Releases](../../releases) and unzip it to a stable folder;
+1. Download `whale-companion-1.4.0.zip` from [Releases](../../releases) and unzip it to a stable folder;
 2. Open **Plugins → Add plugin** (or the arrow → **Install a third-party plugin**);
 3. Paste the folder's absolute path, or this repository's Git URL, accept the trust prompt, install;
 4. Refresh the page if nothing changed.
@@ -61,7 +61,7 @@ The agent calls `plugin_manager`'s `install_bundle`; `application: applied` mean
 **3. npm / tarball**
 
 ```bash
-pnpm add /path/to/whale-companion-1.3.0.tgz
+pnpm add /path/to/whale-companion-1.4.0.tgz
 ```
 
 Or rename the package to your own scope, publish it, and let friends install it by package name.
@@ -89,13 +89,21 @@ Neither one is "this session's spend"; use Harness' own usage indicator for that
 
 ## Artwork and rights
 
-All sixteen portraits come from the public fan pack [deepseek-chan-meme-pack](https://github.com/the-beating-light-of-the-nail/deepseek-chan-meme-pack) (GengJing):
+All sixteen portraits come from the public fan archive [Blue Whale Archive](https://fisharchive.cc/#wall) (fisharchive.cc, by EDMOK):
 
-- Rule: every **square** preview is eligible; a **non-square** preview joins only when its longer-to-shorter ratio is ≤ 1.2, center-cropped.
-- Included: `007 010 022 035 037 040 044 050 052 070 071 077 081 083 085 123`;
-- Excluded by ratio: `056` (1.40), `058` (1.33), `087` (1.40), `097` (1.33).
+- Source of truth: the archive's open manifest, [`stickers/index.json`](https://fisharchive.cc/stickers/index.json).
+- Rule: a sticker is eligible only when its longer-to-shorter side ratio is **≤ 1.2**. The
+  manifest currently lists 289 stickers and 208 qualify (165 squares plus 43 near-squares).
+- Included: `004 008 009 033 056 071 073 080 084 089 099 104 107 184 185 187`, hand-picked
+  from those 208 for expression range.
+- Every art is centre-cropped to a square 420px WebP; the two near-squares (`008` at 0.91,
+  `084` at 0.89) are cropped the most.
 
-The character 「蓝色大肥鱼 / 鲸鱼娘 / DeepSeek娘」 and the original drawings belong to their creators. This plugin is a personal, non-commercial fan project and claims no rights over the art; commercial use needs the original authors' permission. Full notice and takedown route: [NOTICE.md](NOTICE.md).
+The archive publishes its material under CC BY-NC-SA 4.0 and keeps each artwork with its
+own creator; the character 「蓝色大肥鱼 / 鲸鱼娘 / DeepSeek娘」 originates with 上善无形 and
+the DeepSeek-element redesign with ZipZipPipe. This plugin is a personal, non-commercial
+fan project and claims no rights over the art; commercial use needs the original authors'
+permission. Full notice and takedown route: [NOTICE.md](NOTICE.md).
 
 ## FAQ
 
@@ -133,7 +141,7 @@ whale-companion/
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Latest: **1.3.0** — 1.5× UI, 2× type, sixteen expressions, rounded-square portrait.
+See [CHANGELOG.md](CHANGELOG.md). Latest: **1.4.0** — art source switched to the Blue Whale Archive; sixteen expressions re-picked under the 1:1.2 rule, embedded as 420px squares.
 
 ## License
 
