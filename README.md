@@ -11,7 +11,8 @@
 ![platform](https://img.shields.io/badge/platform-DeepSeek%20Harness-1E3A5F)
 ![art](https://img.shields.io/badge/art-fan--made%20%C2%B7%20non--commercial-FFB3C3)
 
-<img width="1300" height="950" alt="鲸鱼娘挂件" src="https://github.com/user-attachments/assets/f4fcea15-2c45-4731-a1fc-8fb8140ab708" />
+<img width="1202" height="564" alt="image" src="https://github.com/user-attachments/assets/4a9a1b92-854d-47c5-88b2-a57623b7475b" />
+
 
 ## 它做什么
 
