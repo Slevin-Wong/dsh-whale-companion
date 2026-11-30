@@ -51,6 +51,19 @@ window.__ModuleLoader__.load({
         modeManual: 'manual',
         modeHint: 'Switch how the whale changes (in order → random → manual)',
         credit: 'Art from the Blue Whale Archive (fisharchive.cc), fan-made',
+        usageTokens: 'Tokens',
+        usageInOut: 'in {a} · out {b}',
+        usageModel: 'Top model',
+        usageToday: 'Today',
+        usageTotal: 'All time',
+        usageCalls: '{n} calls',
+        usageSince: 'since first ledger entry',
+        usageUnavailable: 'install dsh-cost-meter or dsh-usage-panel',
+        artHint: 'click for another · shift to shuffle',
+        usageCached: 'cache included',
+        balanceStale: 'read failed · showing the last value · click the amount to retry',
+        balanceStaleShort: 'updating…',
+        usageStale: 'updating…',
       },
       zh: {
         title: '鲸鱼娘余额伙伴',
@@ -71,10 +84,71 @@ window.__ModuleLoader__.load({
         modeManual: '手动',
         modeHint: '切换鲸鱼娘出现方式（顺序 → 随机 → 手动）',
         credit: '形象来自「蓝色大肥鱼档案馆」（fisharchive.cc），非商用粉丝创作',
+        usageTokens: 'Token 总量',
+        usageInOut: '入 {a} · 出 {b}',
+        usageModel: '常用模型',
+        usageToday: '今日费用',
+        usageTotal: '累计费用',
+        usageCalls: '{n} 次调用',
+        usageSince: '自账本建立以来',
+        usageUnavailable: '装 dsh-cost-meter / dsh-usage-panel 可看用量',
+        artHint: '点一下换一张 · Shift 随机',
+        usageCached: '含缓存',
+        balanceStale: '读数失败 · 显示的是上次结果 · 点金额重试',
+        balanceStaleShort: '更新中…',
+        usageStale: '更新中…',
       },
     };
 
     const SYMBOLS = { CNY: '¥', USD: '$' };
+
+    const USAGE_REFRESH_MS = 60000;
+
+    // Token counts follow the usage-panel convention: billed input = uncached input
+    // + cache read + cache write, and the headline总 is that plus output.
+    const compact = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return '0';
+      if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
+      if (n >= 1e4) return `${(n / 1e4).toFixed(1)}万`;
+      return String(Math.round(n));
+    };
+
+    const compactEn = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return '0';
+      if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+      if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+      if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+      return String(Math.round(n));
+    };
+
+    const money = (value, symbol) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return `${symbol}0.00`;
+      if (n > 0 && n < 0.01) return `${symbol}<0.01`;
+      return `${symbol}${n.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    };
+
+    // Merge the same model reached through different provider routes (workbuddy vs
+    // workbuddy-global) so the card names one model, not one route.
+    const mergeModels = (byModel) => {
+      const merged = new Map();
+      for (const item of Array.isArray(byModel) ? byModel : []) {
+        if (!item || typeof item.model !== 'string') continue;
+        const key = item.model.includes(':') ? item.model.slice(item.model.lastIndexOf(':') + 1) : item.model;
+        const acc = merged.get(key) ?? { model: key, total: 0, input: 0, output: 0 };
+        acc.total += Number(item.total) || 0;
+        acc.input += Number(item.input) || 0;
+        acc.output += Number(item.output) || 0;
+        merged.set(key, acc);
+      }
+      return [...merged.values()].sort((a, b) => b.total - a.total);
+    };
+
 
     const CSS = `
 .dsh-wc {
@@ -84,187 +158,279 @@ window.__ModuleLoader__.load({
   z-index: 30;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 12px;
   width: 234px;
   pointer-events: none;
   font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size, 13px);
+  line-height: var(--dsw-font-xs-13-line-height, 20px);
+  -webkit-font-smoothing: antialiased;
 }
+
+/* ── 表情 ──────────────────────────────────────────────────────────── */
 .dsh-wc__art {
   pointer-events: auto;
-  flex: 0 0 auto;
-  width: 204px;
-  height: 204px;
+  position: relative;
+  display: block;
+  width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 28px;
-  background: #ffffff;
-  box-shadow:
-    0 0 0 4px var(--dsw-alias-bg-layer-1),
-    0 14px 40px rgba(16, 42, 67, 0.22);
-  cursor: pointer;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--dsw-radius-lg, 16px);
+  background: var(--dsw-alias-bg-layer-2);
   overflow: hidden;
+  cursor: pointer;
   line-height: 0;
-  transition: box-shadow 0.2s ease;
-}
-.dsh-wc__art:hover {
-  box-shadow:
-    0 0 0 4px var(--dsw-alias-brand-primary),
-    0 18px 46px rgba(16, 42, 67, 0.28);
-}
-.dsh-wc__art:active {
-  transform: scale(0.99);
-}
-.dsh-wc__art:focus-visible {
-  outline: 3px solid var(--dsw-alias-brand-primary);
-  outline-offset: 6px;
+  box-shadow: var(--dsw-elevation-soft);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 .dsh-wc__art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: dsh-wc-pop 0.28s ease;
+  animation: dsh-wc-fade 0.18s ease;
 }
+.dsh-wc__art:hover { transform: translateY(-2px); }
+.dsh-wc__art:active { transform: translateY(0) scale(0.985); }
+.dsh-wc__art:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
+  outline-offset: 3px;
+}
+/* 换图提示：只在 hover / 键盘聚焦时出现，不常驻占位 */
+.dsh-wc__artHint {
+  position: absolute;
+  inset: auto 8px 8px 8px;
+  padding: 4px 8px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-tooltip-bg);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+.dsh-wc__art:hover .dsh-wc__artHint,
+.dsh-wc__art:focus-visible .dsh-wc__artHint {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── 卡片 ──────────────────────────────────────────────────────────── */
 .dsh-wc__card {
   pointer-events: auto;
-  position: relative;
   box-sizing: border-box;
   width: 100%;
-  margin-top: 15px;
-  padding: 15px 18px 12px;
+  padding: 16px;
   border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 21px;
+  border-radius: var(--dsw-radius-lg, 16px);
   background: var(--dsw-alias-bg-overlay);
-  box-shadow: 0 12px 36px rgba(16, 42, 67, 0.18);
   text-align: left;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.16s ease;
 }
-.dsh-wc__card--stale {
-  opacity: 0.62;
-}
-.dsh-wc__card::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  background: var(--dsw-alias-bg-overlay);
-  border-left: 1px solid var(--dsw-alias-border-l1);
-  border-top: 1px solid var(--dsw-alias-border-l1);
-  border-top-left-radius: 3px;
-  transform: rotate(45deg);
-}
-.dsh-wc__label {
+.dsh-wc__card--stale { opacity: 0.62; }
+
+/* 余额：整张卡唯一的大字号 */
+.dsh-wc__balanceLabel {
   display: block;
-  font-size: 23px;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
+  color: var(--dsw-alias-label-tertiary);
 }
 .dsh-wc__amount {
-  margin-top: 3px;
-  font-size: 38px;
+  display: inline-block;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--dsw-font-xl-24-font-size, 24px);
+  line-height: var(--dsw-font-xl-24-line-height, 32px);
   font-weight: 600;
-  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--dsw-alias-label-primary);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
+  border-radius: var(--dsw-radius-xs, 4px);
+  transition: color 0.16s ease;
+}
+.dsh-wc__amount:hover { color: var(--dsw-alias-state-business-primary); }
+.dsh-wc__amount:active { transform: scale(0.99); }
+.dsh-wc__amount:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
 }
 .dsh-wc__amount--muted {
-  font-size: 24px;
+  font-size: var(--dsw-font-base-16-font-size, 16px);
+  line-height: var(--dsw-font-base-16-line-height, 24px);
   font-weight: 500;
-  line-height: 1.35;
-  white-space: normal;
   color: var(--dsw-alias-label-secondary);
+  cursor: default;
 }
+.dsh-wc__amount--muted:hover,
+.dsh-wc__amount--warn:hover { color: inherit; }
 .dsh-wc__amount--warn {
-  font-size: 24px;
+  font-size: var(--dsw-font-base-16-font-size, 16px);
+  line-height: var(--dsw-font-base-16-line-height, 24px);
   font-weight: 500;
-  line-height: 1.35;
-  white-space: normal;
   color: var(--dsw-alias-state-warn-primary);
+  cursor: default;
 }
+
+/* 赠送额度：文字本身说明含义，绿色只作辅助 */
 .dsh-wc__bonus {
   display: block;
-  margin-top: 4px;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.25;
+  margin-top: 2px;
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
   color: var(--dsw-alias-state-success-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* 统计区：标签-值两列，行距靠行内 padding，折叠时不留下空隙 */
+.dsh-wc__stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  row-gap: 0;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.dsh-wc__statLabel {
+  padding-block: 5px;
+  font-size: var(--dsw-font-xs-13-font-size, 13px);
+  line-height: var(--dsw-font-xs-13-line-height, 20px);
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
+.dsh-wc__statValue {
+  padding-block: 5px;
+  font-size: var(--dsw-font-base-16-font-size, 16px);
+  line-height: var(--dsw-font-base-16-line-height, 24px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dsw-alias-label-primary);
+}
+/* 模型名是标识符：同右边缘，等宽字形，常规字重，不抢数值层级 */
+.dsh-wc__statValue--model {
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  font-weight: 500;
+  font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, monospace);
+  letter-spacing: -0.01em;
+}
+/* 明细：默认折叠，悬停/键盘聚焦展开。信息保留，不删除 */
+.dsh-wc__statMeta {
+  grid-column: 1 / -1;
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
+  color: var(--dsw-alias-label-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 0;
+  padding-block: 0;
+  opacity: 0;
+  transition: max-height 0.16s ease, opacity 0.16s ease, padding-block 0.16s ease;
+}
+.dsh-wc__card:hover .dsh-wc__statMeta,
+.dsh-wc__card:focus-within .dsh-wc__statMeta {
+  max-height: var(--dsw-font-xxs-12-line-height, 18px);
+  padding-block: 0 4px;
+  opacity: 1;
+}
+
+/* 空 / 错 / 缺依赖：设计过的说明，不是留白 */
+.dsh-wc__note {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-wc__note--warn { color: var(--dsw-alias-state-warn-primary); }
+
+/* 控制条 */
 .dsh-wc__controls {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-top: 12px;
-  padding-top: 9px;
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--dsw-alias-border-l1);
-  opacity: 0.55;
-  transition: opacity 0.15s ease;
-}
-.dsh-wc:hover .dsh-wc__controls,
-.dsh-wc:focus-within .dsh-wc__controls {
-  opacity: 1;
 }
 .dsh-wc__ctrl {
-  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   margin: 0;
-  padding: 5px 8px;
+  padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--dsw-radius-sm, 8px);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 26px;
+  font-size: var(--dsw-font-base-16-font-size, 16px);
   line-height: 1;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 .dsh-wc__ctrl:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
+.dsh-wc__ctrl:active { transform: scale(0.94); }
 .dsh-wc__ctrl:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
-  outline-offset: 2px;
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
 }
-.dsh-wc__mode {
+.dsh-wc__ctrl--mode {
   flex: 1 1 auto;
-  min-width: 0;
-  padding: 5px 6px;
-  font-size: 22px;
-  letter-spacing: 0.01em;
+  width: auto;
+  padding: 0 8px;
+  font-size: var(--dsw-font-xxs-12-font-size, 12px);
+  line-height: var(--dsw-font-xxs-12-line-height, 18px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@keyframes dsh-wc-pop {
-  from { opacity: 0; transform: scale(1.03); }
-  to { opacity: 1; transform: none; }
+
+@keyframes dsh-wc-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-wc__art img { animation: none; }
-  .dsh-wc__card, .dsh-wc__controls { transition: none; }
+  .dsh-wc__art,
+  .dsh-wc__amount,
+  .dsh-wc__ctrl,
+  .dsh-wc__statMeta,
+  .dsh-wc__card { transition: none; }
+  .dsh-wc__art:hover,
+  .dsh-wc__art:active,
+  .dsh-wc__ctrl:active { transform: none; }
 }
 @media (max-width: 720px) {
-  .dsh-wc { right: 14px; bottom: 14px; width: 190px; }
-  .dsh-wc__art { width: 166px; height: 166px; border-radius: 23px; }
-  .dsh-wc__label { font-size: 18px; }
-  .dsh-wc__amount { font-size: 30px; }
-  .dsh-wc__amount--muted, .dsh-wc__amount--warn { font-size: 19px; }
-  .dsh-wc__bonus { font-size: 17px; }
-  .dsh-wc__ctrl { font-size: 21px; }
-  .dsh-wc__mode { font-size: 17px; }
+  .dsh-wc { right: 14px; bottom: 14px; width: 200px; }
 }
 `;
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.account', 'remoteAccess'],
+      inject: ['slots', 'locale', 'remote', 'remote.account', 'remoteAccess', 'connection'],
       apply(ctx) {
         const state = {
           phase: 'loading',
@@ -274,6 +440,9 @@ window.__ModuleLoader__.load({
           updatedAt: 0,
           art: 0,
           mode: 'sequence',
+          usage: null,
+          usagePhase: 'idle',
+          usageUpdatedAt: 0,
         };
         const listeners = new Set();
         let hovering = false;
@@ -338,6 +507,158 @@ window.__ModuleLoader__.load({
             }
           };
         }, 'whale: art rotation');
+
+        // Two independent sources, each optional:
+        //   usage-panel  → /api RPC "usage-stats/overview"  (token + model)
+        //   cost-meter   → remote.costMeter.getState()      (money + calls)
+        // Either may be absent; the card degrades to whatever is available.
+        let usageTimer = 0;
+        let usageReading = false;
+
+        // cost-meter publishes its remote API under the service name `costMeter`;
+        // the `remote.` prefix is only how its own bundle refers to the binding.
+        const resolveMeter = () => {
+          for (const key of ['costMeter', 'remote.costMeter']) {
+            for (const strict of [false, true]) {
+              let candidate;
+              try {
+                // strict=false also returns services whose fiber is still activating,
+                // which is exactly the race we hit right after page load.
+                candidate = typeof ctx.get === 'function' ? ctx.get(key, strict) : undefined;
+              } catch {
+                continue;
+              }
+              if (candidate && typeof candidate.getState === 'function') return candidate;
+            }
+          }
+          return null;
+        };
+
+        const readMeter = async () => {
+          let meter = resolveMeter();
+          for (let attempt = 0; !meter && attempt < 6; attempt += 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            meter = resolveMeter();
+          }
+          if (!meter) return null;
+          try {
+            const result = await meter.getState();
+            // Typert remote methods answer with an { ok, value } envelope; the state the
+            // card needs is `value`, not the envelope itself.
+            if (result && typeof result === 'object' && 'ok' in result) {
+              if (result.ok !== true) {
+                console.warn('[whale-companion] cost-meter returned an error', result.error);
+                return null;
+              }
+              return result.value ?? null;
+            }
+            return result ?? null;
+          } catch (error) {
+            console.warn('[whale-companion] cost-meter call failed', error);
+            return null;
+          }
+        };
+
+        const readUsageOnce = async () => {
+          if (usageReading || disposed) return;
+          if (document.visibilityState === 'hidden') return;
+          usageReading = true;
+          let tokens = null;
+          let topModel = null;
+          let today = null;
+          let total = null;
+          try {
+            const connection = (ctx.connection ?? (ctx.get && ctx.get('connection'))) || null;
+            const rpc = connection && connection.rpc;
+            if (rpc && typeof rpc.call === 'function') {
+              try {
+                const res = await rpc.call('/api', 'usage-stats/overview', { force: false });
+                if (res && res.ok && res.value) {
+                  const allTime = res.value.allTime;
+                  if (allTime && allTime.totals) {
+                    tokens = allTime.totals;
+                    const ranked = mergeModels(allTime.byModel);
+                    if (ranked.length) {
+                      const share = allTime.totals.total > 0 ? ranked[0].total / allTime.totals.total : 0;
+                      topModel = { name: ranked[0].model, share };
+                    }
+                  }
+                }
+              } catch (error) {
+                console.warn('[whale-companion] usage-panel unavailable', error);
+              }
+            }
+
+            // cost-meter publishes its remote API under the service name `costMeter`;
+            // the `remote.` prefix is only how its own bundle refers to the binding.
+            const snapshot = await readMeter();
+            if (snapshot) {
+              if (snapshot.today) today = snapshot.today;
+              if (snapshot.total) total = snapshot.total;
+            }
+
+            const currency = (total && total.costCny !== undefined) || (today && today.costCny !== undefined)
+              ? 'CNY'
+              : 'USD';
+            const pickCost = (bucket) => {
+              if (!bucket) return null;
+              if (currency === 'CNY') return bucket.costCny ?? bucket.cost ?? null;
+              return bucket.cost ?? null;
+            };
+
+            if (!tokens && !today && !total) {
+              publish({ usagePhase: 'unavailable', usage: null });
+              return;
+            }
+            publish({
+              usagePhase: 'ready',
+              usageUpdatedAt: Date.now(),
+              usage: {
+                tokens,
+                topModel,
+                today: today
+                  ? { cost: pickCost(today), calls: Number(today.calls) || 0, output: Number(today.output) || 0 }
+                  : null,
+                total: total ? { cost: pickCost(total), calls: Number(total.calls) || 0 } : null,
+                currency,
+              },
+            });
+          } catch (error) {
+            if (!disposed) {
+              console.error('[whale-companion] usage read failed', error);
+              publish({ usagePhase: state.usage ? 'ready' : 'unavailable' });
+            }
+          } finally {
+            usageReading = false;
+          }
+        };
+
+        const startUsagePolling = () => {
+          void readUsageOnce();
+          if (usageTimer === 0) usageTimer = window.setInterval(() => void readUsageOnce(), USAGE_REFRESH_MS);
+          return () => {
+            if (usageTimer !== 0) {
+              window.clearInterval(usageTimer);
+              usageTimer = 0;
+            }
+          };
+        };
+
+        // Re-read the moment cost-meter publishes its service, instead of waiting for the
+        // next polling tick. Cordis calls this when the service becomes available.
+        const watchMeter = () => {
+          if (typeof ctx.inject !== 'function') return () => {};
+          try {
+            return (
+              ctx.inject(['costMeter'], () => {
+                void readUsageOnce();
+                return () => {};
+              }) || (() => {})
+            );
+          } catch {
+            return () => {};
+          }
+        };
 
         const version = () => {
           try {
@@ -440,8 +761,20 @@ window.__ModuleLoader__.load({
         );
 
         ctx.effect(() => {
+          const stop = startUsagePolling();
+          const unwatch = watchMeter();
+          return () => {
+            stop();
+            unwatch();
+          };
+        }, 'whale: usage polling');
+
+        ctx.effect(() => {
           const onVisibility = () => {
-            if (document.visibilityState === 'visible') void readOnce();
+            if (document.visibilityState === 'visible') {
+              void readOnce();
+              void readUsageOnce();
+            }
           };
           document.addEventListener('visibilitychange', onVisibility);
           return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -498,6 +831,7 @@ window.__ModuleLoader__.load({
           return { fontSize: length <= 12 ? '30px' : '24px' };
         };
 
+        // 视图层：一个组件只负责拼装，状态全部来自 state。
         function WhaleCompanion() {
           const [, bump] = React.useState(0);
           React.useEffect(() => {
@@ -509,28 +843,147 @@ window.__ModuleLoader__.load({
 
           const art = ARTS[state.art % ARTS.length];
           const wallet = state.phase === 'ready' ? primaryWallet(state.wallets) : null;
+          const zh = ctx.locale.getSnapshot().active === 'zh';
+          const fmt = zh ? compact : compactEn;
+
+          // 余额区：ready 且有钱包才是可点的按钮，其余状态是不可点的说明。
           let amountNode;
           if (state.phase === 'ready' && wallet) {
             const text = formatWallet(wallet);
-            amountNode = h('div', { className: 'dsh-wc__amount', style: amountStyle(text) }, text);
+            amountNode = h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-wc__amount',
+                style: amountStyle(text),
+                title: `${tr('refreshHint', 'click to refresh')}`,
+                onClick: () => void readOnce(),
+                'aria-live': 'polite',
+              },
+              text,
+            );
           } else if (state.phase === 'ready') {
-            amountNode = h('div', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, '—');
+            amountNode = h('span', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, '—');
           } else if (state.phase === 'signed-out') {
-            amountNode = h('div', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, tr('signedOut', 'sign in'));
+            amountNode = h(
+              'span',
+              { className: 'dsh-wc__amount dsh-wc__amount--muted' },
+              tr('signedOut', 'sign in'),
+            );
           } else if (state.phase === 'failed') {
-            amountNode = h('div', { className: 'dsh-wc__amount dsh-wc__amount--warn' }, tr('failed', 'failed'));
+            amountNode = h(
+              'span',
+              { className: 'dsh-wc__amount dsh-wc__amount--warn' },
+              tr('unavailable', 'unavailable'),
+            );
           } else if (state.phase === 'unavailable') {
-            amountNode = h('div', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, tr('unavailable', 'unavailable'));
+            amountNode = h(
+              'span',
+              { className: 'dsh-wc__amount dsh-wc__amount--muted' },
+              tr('unavailable', 'unavailable'),
+            );
           } else {
-            amountNode = h('div', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, tr('loading', 'loading…'));
+            amountNode = h('span', { className: 'dsh-wc__amount dsh-wc__amount--muted' }, '—');
+          }
+
+          // 余额状态说明：只在需要解释时出现，正常不占位。
+          let balanceNote = null;
+          if (state.phase === 'loading') {
+            balanceNote = h('div', { className: 'dsh-wc__note' }, tr('loading', 'loading…'));
+          } else if (state.phase === 'failed') {
+            balanceNote = h(
+              'div',
+              { className: 'dsh-wc__note dsh-wc__note--warn' },
+              tr('balanceStale', 'read failed, showing the last value — click the amount to retry'),
+            );
+          } else if (state.stale && state.phase === 'ready') {
+            balanceNote = h(
+              'div',
+              { className: 'dsh-wc__note' },
+              tr('balanceStaleShort', 'updating…'),
+            );
           }
 
           const bonus = state.phase === 'ready' ? bonusText() : null;
+
+          // 用量区：四块用统一的 label/value 两列，明细行默认折叠。
+          const stats = [];
+          const usage = state.usage;
+          if (usage && state.usagePhase === 'ready') {
+            const symbol = SYMBOLS[usage.currency] ?? '';
+            if (usage.tokens) {
+              const billedInput =
+                (Number(usage.tokens.input) || 0) +
+                (Number(usage.tokens.cacheRead) || 0) +
+                (Number(usage.tokens.cacheWrite) || 0);
+              stats.push(
+                h('span', { key: 't-l', className: 'dsh-wc__statLabel' }, tr('usageTokens', 'Tokens')),
+                h('span', { key: 't-v', className: 'dsh-wc__statValue' }, fmt(usage.tokens.total)),
+                h(
+                  'span',
+                  { key: 't-m', className: 'dsh-wc__statMeta' },
+                  `${tr('usageInOut', 'in {a} · out {b}').replace('{a}', fmt(billedInput)).replace('{b}', fmt(usage.tokens.output))} · ${tr('usageCached', 'cache included')}`,
+                ),
+              );
+            }
+            if (usage.topModel) {
+              stats.push(
+                h('span', { key: 'm-l', className: 'dsh-wc__statLabel' }, tr('usageModel', 'Top model')),
+                h(
+                  'span',
+                  {
+                    key: 'm-v',
+                    className: 'dsh-wc__statValue dsh-wc__statValue--model',
+                    title: usage.topModel.name,
+                  },
+                  usage.topModel.name,
+                ),
+              );
+            }
+            if (usage.today && usage.today.cost !== null) {
+              stats.push(
+                h('span', { key: 'd-l', className: 'dsh-wc__statLabel' }, tr('usageToday', 'Today')),
+                h(
+                  'span',
+                  { key: 'd-v', className: 'dsh-wc__statValue' },
+                  money(usage.today.cost, symbol),
+                ),
+                h(
+                  'span',
+                  { key: 'd-m', className: 'dsh-wc__statMeta' },
+                  tr('usageCalls', '{n} calls').replace('{n}', String(usage.today.calls)),
+                ),
+              );
+            }
+            if (usage.total && usage.total.cost !== null) {
+              stats.push(
+                h('span', { key: 'a-l', className: 'dsh-wc__statLabel' }, tr('usageTotal', 'All time')),
+                h(
+                  'span',
+                  { key: 'a-v', className: 'dsh-wc__statValue' },
+                  money(usage.total.cost, symbol),
+                ),
+              );
+            }
+          }
+
+          const statsBlock = stats.length
+            ? h('div', { key: 'stats', className: 'dsh-wc__stats' }, stats)
+            : null;
+
+          const usageNote =
+            state.usagePhase === 'unavailable'
+              ? h(
+                  'div',
+                  { className: 'dsh-wc__note' },
+                  tr('usageUnavailable', 'install dsh-cost-meter to show usage'),
+                )
+              : null;
+
           const updated = state.updatedAt
             ? `${tr('updated', 'Updated at')} ${new Date(state.updatedAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
-                second: '2-digit',
               })}`
             : tr('refresh', 'Refresh balance');
 
@@ -554,30 +1007,32 @@ window.__ModuleLoader__.load({
                 key: 'art',
                 type: 'button',
                 className: 'dsh-wc__art',
-                title: `${tr('switchHint', 'next whale')}\n#${art.id} · ${art.label}`.trim(),
-                'aria-label': tr('next', 'Next whale'),
+                title: `#${art.id} · ${art.label}`.trim(),
+                'aria-label': tr('switchHint', 'change expression'),
                 onClick: (event) => {
                   showArt(event.shiftKey);
                   scheduleArt();
                 },
               },
               h('img', { key: art.id, src: art.src, alt: '', draggable: 'false' }),
+              h('span', { key: 'hint', className: 'dsh-wc__artHint' }, tr('artHint', 'click for another · shift to shuffle')),
             ),
             h(
               'div',
-              { key: 'card', className: state.stale ? 'dsh-wc__card dsh-wc__card--stale' : 'dsh-wc__card' },
-              h('span', { className: 'dsh-wc__label' }, tr('balance', 'Balance')),
+              {
+                key: 'card',
+                className: state.stale ? 'dsh-wc__card dsh-wc__card--stale' : 'dsh-wc__card',
+              },
               h(
                 'div',
-                {
-                  title: `${updated} · ${tr('refreshHint', 'click to refresh')}`,
-                  onClick: () => void readOnce(),
-                  role: 'status',
-                  'aria-live': 'polite',
-                },
+                { key: 'balance', title: `${updated} · ${tr('refreshHint', 'click to refresh')}` },
+                h('span', { className: 'dsh-wc__balanceLabel' }, tr('balance', 'Balance')),
                 amountNode,
+                bonus ? h('span', { className: 'dsh-wc__bonus' }, bonus) : null,
               ),
-              bonus ? h('span', { className: 'dsh-wc__bonus' }, bonus) : null,
+              balanceNote,
+              statsBlock,
+              usageNote,
               h(
                 'div',
                 { key: 'controls', className: 'dsh-wc__controls' },
@@ -600,7 +1055,7 @@ window.__ModuleLoader__.load({
                   'button',
                   {
                     type: 'button',
-                    className: 'dsh-wc__ctrl dsh-wc__mode',
+                    className: 'dsh-wc__ctrl dsh-wc__ctrl--mode',
                     title: tr('modeHint', 'change rotation'),
                     'aria-label': tr('modeHint', 'change rotation'),
                     onClick: (event) => {
